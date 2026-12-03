@@ -826,6 +826,9 @@ importers:
       csv-stringify:
         specifier: 6.8.0
         version: 6.8.0
+      dompurify:
+        specifier: 3.4.17
+        version: 3.4.17
       fs-extra:
         specifier: 11.3.4
         version: 11.3.4
@@ -838,6 +841,9 @@ importers:
       js-tiktoken:
         specifier: 1.0.21
         version: 1.0.21
+      jsdom:
+        specifier: 25.0.0
+        version: 25.0.0(supports-color@10.2.2)
       jsonwebtoken:
         specifier: 9.0.3
         version: 9.0.3
