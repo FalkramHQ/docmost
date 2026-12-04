@@ -18,6 +18,7 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import { Button } from "@mantine/core";
 import { ErrorBoundary } from "react-error-boundary";
 import { BasePageView } from "@/ee/base/components/base-view";
+import { HtmlPageView } from "@/features/html-page/components/html-page-view";
 import { useHasFeature } from "@/ee/hooks/use-feature";
 import { Feature } from "@/ee/features";
 import { getPageTitle } from "@/features/page/page.utils";
@@ -115,6 +116,31 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
         error={pageError ?? spaceQuery.error}
         onRetry={pageError || !page ? refetchPage : spaceQuery.refetch}
       />
+    );
+  }
+
+  // Fork: uploaded HTML documents render in a sandboxed frame instead of the editor.
+  if (page.format === "html") {
+    return (
+      <div style={{ paddingTop: "var(--page-header-height)" }}>
+        <DocumentTitle
+          title={`${page.icon || ""}  ${getPageTitle(page.title, false, t)}`}
+          withAppName={false}
+        />
+        <MemoizedPageHeader readOnly={!canEdit} />
+        <div style={{ paddingInline: 24 }}>
+          <SpaceArchivedNotice space={space} />
+          <MemoizedTitleEditor
+            key={page.id}
+            pageId={page.id}
+            slugId={page.slugId}
+            title={page.title}
+            spaceSlug={page.space?.slug ?? ""}
+            editable={canEdit}
+          />
+          <HtmlPageView pageId={page.id} title={getPageTitle(page.title, false, t)} />
+        </div>
+      </div>
     );
   }
 
