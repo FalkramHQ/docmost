@@ -1,7 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { Loader, Text } from "@mantine/core";
 import { useTranslation } from "react-i18next";
-import { getHtmlPage } from "../html-page-service";
+import { useHtmlPageQuery } from "../hooks/use-html-page-query";
 import { HtmlFrame } from "./html-frame";
 
 interface HtmlPageViewProps {
@@ -11,10 +10,7 @@ interface HtmlPageViewProps {
 
 export function HtmlPageView({ pageId, title }: HtmlPageViewProps) {
   const { t } = useTranslation();
-  const { data, isPending, error } = useQuery({
-    queryKey: ["html-page", pageId],
-    queryFn: () => getHtmlPage(pageId),
-  });
+  const { data, isPending, error } = useHtmlPageQuery(pageId);
 
   if (isPending) return <Loader size="sm" m="md" />;
   if (error || !data) {

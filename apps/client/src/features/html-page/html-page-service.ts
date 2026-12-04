@@ -7,6 +7,13 @@ export interface IHtmlPageContent {
   updatedById: string | null;
   lockedById: string | null;
   lockedAt: string | null;
+  /** The current user may lock/unlock: creator or admin. */
+  canManageLock: boolean;
+}
+
+/** Locked, and this user isn't one of those still allowed to change it. */
+export function isLockedForUser(content?: IHtmlPageContent): boolean {
+  return !!content?.lockedById && !content.canManageLock;
 }
 
 // Mirrors the server limit in html-page.service.ts.
@@ -81,5 +88,16 @@ export async function restoreHtmlVersion(
     pageId,
     versionId,
   });
+  return req.data;
+}
+
+export async function setHtmlPageLock(
+  pageId: string,
+  locked: boolean,
+): Promise<IHtmlPageContent> {
+  const req = await api.post<IHtmlPageContent>(
+    locked ? "/html-pages/lock" : "/html-pages/unlock",
+    { pageId },
+  );
   return req.data;
 }

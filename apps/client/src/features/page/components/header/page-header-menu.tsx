@@ -9,6 +9,8 @@ import {
   IconFileExport,
   IconHistory,
   IconLink,
+  IconLock,
+  IconLockOpen,
   IconList,
   IconMarkdown,
   IconMessage,
@@ -51,6 +53,9 @@ import PageAttachmentsModal from "@/features/attachments/components/page-attachm
 import PresentationModal from "@/features/editor/components/presentation/presentation-modal.tsx";
 import { useReplaceHtml } from "@/features/html-page/hooks/use-html-upload";
 import { HtmlHistoryModal } from "@/features/html-page/components/html-history-modal";
+import { useHtmlPageQuery } from "@/features/html-page/hooks/use-html-page-query";
+import { setHtmlPageLock } from "@/features/html-page/html-page-service";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTimeAgo } from "@/hooks/use-time-ago.tsx";
 import { PageShareModal } from "@/ee/page-permission";
 import {
@@ -202,6 +207,24 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
   const isHtml = page?.format === "html";
   const replaceHtml = useReplaceHtml(isHtml ? page?.id : undefined);
   const [htmlHistoryOpened, htmlHistory] = useDisclosure(false);
+  const queryClient = useQueryClient();
+  const { data: htmlContent } = useHtmlPageQuery(isHtml ? page?.id : undefined);
+  const htmlLocked = !!htmlContent?.lockedById;
+
+  const toggleHtmlLock = async () => {
+    try {
+      const content = await setHtmlPageLock(page.id, !htmlLocked);
+      queryClient.setQueryData(["html-page", page.id], content);
+      notifications.show({
+        message: htmlLocked ? t("Page unlocked") : t("Page locked"),
+      });
+    } catch (err: any) {
+      notifications.show({
+        color: "red",
+        message: err?.response?.data?.message || t("Failed to update lock"),
+      });
+    }
+  };
   const { data: watchStatus } = useWatchStatusQuery(page?.id);
   const watchPage = useWatchPageMutation();
   const unwatchPage = useUnwatchPageMutation();
@@ -261,6 +284,22 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
 
   return (
     <>
+      {htmlLocked && (
+        <Tooltip
+          label={t("Locked. Only the author and admins can change this page.")}
+          withArrow
+        >
+          <ThemeIcon
+            variant="default"
+            role="status"
+            aria-label={t("Page locked")}
+            style={{ border: "none" }}
+          >
+            <IconLock size={18} />
+          </ThemeIcon>
+        </Tooltip>
+      )}
+
       <Menu
         shadow="xl"
         position="bottom-end"
@@ -386,6 +425,17 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
               onClick={replaceHtml.open}
             >
               {t("Replace HTML")}
+            </Menu.Item>
+          )}
+
+          {!readOnly && isHtml && htmlContent?.canManageLock && (
+            <Menu.Item
+              leftSection={
+                htmlLocked ? <IconLockOpen size={16} /> : <IconLock size={16} />
+              }
+              onClick={toggleHtmlLock}
+            >
+              {htmlLocked ? t("Unlock page") : t("Lock page")}
             </Menu.Item>
           )}
 

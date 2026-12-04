@@ -29,6 +29,7 @@ import {
   SpaceCaslSubject,
 } from '../casl/interfaces/space-ability.type';
 import { HTML_PAGE_MAX_BYTES, HtmlPageService } from './html-page.service';
+import { HtmlPageLockService } from './html-page-lock.service';
 
 class HtmlPageIdDto {
   @IsString()
@@ -51,6 +52,7 @@ export class HtmlPageController {
     private readonly pageRepo: PageRepo,
     private readonly pageAccessService: PageAccessService,
     private readonly spaceAbility: SpaceAbilityFactory,
+    private readonly htmlPageLock: HtmlPageLockService,
   ) {}
 
   @UseInterceptors(FileInterceptor)
@@ -99,8 +101,9 @@ export class HtmlPageController {
     if (!fields.pageId) throw new BadRequestException('pageId is required');
     const page = await this.findLivePage(fields.pageId);
     await this.pageAccessService.validateCanEdit(page, user);
+    await this.htmlPageLock.assertCanModify(page, user);
     await this.htmlPageService.replace(page, raw, user.id);
-    return this.htmlPageService.getHtml(page);
+    return this.content(page, user);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -109,7 +112,7 @@ export class HtmlPageController {
   async info(@Body() dto: HtmlPageIdDto, @AuthUser() user: User) {
     const page = await this.findLivePage(dto.pageId);
     await this.pageAccessService.validateCanView(page, user);
-    return this.htmlPageService.getHtml(page);
+    return this.content(page, user);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -136,8 +139,37 @@ export class HtmlPageController {
   async restore(@Body() dto: HtmlPageRestoreDto, @AuthUser() user: User) {
     const page = await this.findLivePage(dto.pageId);
     await this.pageAccessService.validateCanEdit(page, user);
+    await this.htmlPageLock.assertCanModify(page, user);
     await this.htmlPageService.restore(page, dto.versionId, user.id);
-    return this.htmlPageService.getHtml(page);
+    return this.content(page, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('lock')
+  @OAuthScope('write')
+  async lock(@Body() dto: HtmlPageIdDto, @AuthUser() user: User) {
+    return this.setLocked(dto.pageId, user, true);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('unlock')
+  @OAuthScope('write')
+  async unlock(@Body() dto: HtmlPageIdDto, @AuthUser() user: User) {
+    return this.setLocked(dto.pageId, user, false);
+  }
+
+  private async setLocked(pageId: string, user: User, locked: boolean) {
+    const page = await this.findLivePage(pageId);
+    await this.pageAccessService.validateCanEdit(page, user);
+    await this.htmlPageLock.setLocked(page, user, locked);
+    return this.content(page, user);
+  }
+
+  // The stored HTML plus whether this user may lock/unlock, so the client can show the right actions.
+  private async content(page: Page, user: User) {
+    const row = await this.htmlPageService.getHtml(page);
+    const canManageLock = await this.htmlPageLock.canManageLock(page, user);
+    return { ...row, canManageLock };
   }
 
   private async findLivePage(pageId: string): Promise<Page> {
