@@ -87,6 +87,7 @@ import { UnsplashService } from '../../../integrations/unsplash/unsplash.service
 import { AttachmentType } from '../../attachment/attachment.constants';
 import { PageVerificationInvalidationService } from '../verification/page-verification-invalidation.service';
 import { isSameTitle } from '../verification/page-verification-invalidation.utils';
+import { copyHtmlPages } from '../../html-page/copy-html-pages';
 
 @Injectable()
 export class PageService {
@@ -1046,6 +1047,12 @@ export class PageService {
 
     const copiedRestrictions = await executeTx(this.db, async (trx) => {
       await trx.insertInto('pages').values(insertablePages).execute();
+      // Fork: copies of HTML pages keep their HTML.
+      await copyHtmlPages(
+        trx,
+        new Map([...pageMap].map(([oldId, entry]) => [oldId, entry.newPageId])),
+        authUser.id,
+      );
       await this.labelRepo.copyLabelsToPages(
         new Map([...pageMap].map(([oldId, entry]) => [oldId, entry.newPageId])),
         trx,

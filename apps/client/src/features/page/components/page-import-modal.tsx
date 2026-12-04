@@ -9,6 +9,7 @@ import {
 } from "@mantine/core";
 import {
   IconBrandNotion,
+  IconBrowser,
   IconCheck,
   IconFileCode,
   IconFileTypeDocx,
@@ -38,6 +39,10 @@ import { getFileTaskById } from "@/features/file-task/services/file-task-service
 import { queryClient } from "@/main.tsx";
 import { useQueryEmit } from "@/features/websocket/use-query-emit.ts";
 import bytes from "bytes";
+import {
+  createHtmlPage,
+  HTML_PAGE_MAX_BYTES,
+} from "@/features/html-page/html-page-service";
 
 interface PageImportModalProps {
   spaceId: string;
@@ -90,6 +95,7 @@ function ImportFormatSelection({ spaceId, onClose }: ImportFormatSelection) {
 
   const markdownFileRef = useRef<() => void>(null);
   const htmlFileRef = useRef<() => void>(null);
+  const htmlPageFileRef = useRef<() => void>(null);
   const docxFileRef = useRef<() => void>(null);
   const pdfFileRef = useRef<() => void>(null);
   const notionFileRef = useRef<() => void>(null);
@@ -249,19 +255,21 @@ function ImportFormatSelection({ spaceId, onClose }: ImportFormatSelection) {
 
   const maxSingleFileSize = bytes("30mb");
 
-  const handleFileUpload = async (selectedFiles: File[]) => {
+  const handleFileUpload = async (
+    selectedFiles: File[],
+    upload: (file: File, spaceId: string) => Promise<IPage> = importPage,
+    maxFileSize: number = maxSingleFileSize,
+  ) => {
     if (!selectedFiles) {
       return;
     }
 
-    const oversizedFiles = selectedFiles.filter(
-      (f) => f.size > maxSingleFileSize,
-    );
+    const oversizedFiles = selectedFiles.filter((f) => f.size > maxFileSize);
     if (oversizedFiles.length > 0) {
       notifications.show({
         color: "red",
         message: t("File exceeds the {{limit}} import limit", {
-          limit: formatBytes(maxSingleFileSize),
+          limit: formatBytes(maxFileSize),
         }),
       });
       return;
@@ -281,7 +289,7 @@ function ImportFormatSelection({ spaceId, onClose }: ImportFormatSelection) {
 
     for (const file of selectedFiles) {
       try {
-        const page = await importPage(file, spaceId);
+        const page = await upload(file, spaceId);
         pages.push(page);
         pageCount += 1;
       } catch (err) {
@@ -300,6 +308,7 @@ function ImportFormatSelection({ spaceId, onClose }: ImportFormatSelection) {
       // Reset file inputs after successful upload
       if (markdownFileRef.current) markdownFileRef.current();
       if (htmlFileRef.current) htmlFileRef.current();
+      if (htmlPageFileRef.current) htmlPageFileRef.current();
       if (docxFileRef.current) docxFileRef.current();
       if (pdfFileRef.current) pdfFileRef.current();
 
@@ -371,6 +380,33 @@ function ImportFormatSelection({ spaceId, onClose }: ImportFormatSelection) {
             >
               HTML
             </Button>
+          )}
+        </FileButton>
+
+        <FileButton
+          onChange={(files) =>
+            handleFileUpload(files, createHtmlPage, HTML_PAGE_MAX_BYTES)
+          }
+          accept=".html,.htm,text/html"
+          multiple
+          resetRef={htmlPageFileRef}
+          inputProps={{
+            "aria-label": t("Choose {{format}} file", {
+              format: t("HTML page (keep layout)"),
+            }),
+          }}
+        >
+          {(props) => (
+            <Tooltip label={t("Keeps the original HTML and CSS as a read-only page")}>
+              <Button
+                justify="start"
+                variant="default"
+                leftSection={<IconBrowser size={18} />}
+                {...props}
+              >
+                {t("HTML page (keep layout)")}
+              </Button>
+            </Tooltip>
           )}
         </FileButton>
 

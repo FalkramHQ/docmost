@@ -8,6 +8,7 @@ import {
   IconArrowRight,
   IconCopy,
   IconDotsVertical,
+  IconFileCode,
   IconFileExport,
   IconLink,
   IconStar,
@@ -41,6 +42,7 @@ import {
 import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts";
 import type { SpaceTreeNode } from "@/features/page/tree/types.ts";
 import classes from "@/features/page/tree/styles/tree.module.css";
+import { useCreateHtmlChild } from "@/features/html-page/hooks/use-html-upload";
 
 export interface NodeMenuProps {
   node: SpaceTreeNode;
@@ -71,6 +73,7 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
   const addFavorite = useAddFavoriteMutation();
   const removeFavorite = useRemoveFavoriteMutation();
   const isFavorited = favoriteIds.has(node.id);
+  const htmlChild = useCreateHtmlChild(node);
 
   const handleCopyLink = () => {
     const pageUrl =
@@ -221,6 +224,17 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
               </Menu.Item>
 
               <Menu.Item
+                leftSection={<IconFileCode size={16} />}
+                onClick={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  htmlChild.open();
+                }}
+              >
+                {t("Add HTML page from file")}
+              </Menu.Item>
+
+              <Menu.Item
                 leftSection={<IconArrowRight size={16} />}
                 onClick={(e) => {
                   e.preventDefault();
@@ -260,6 +274,8 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
           )}
         </Menu.Dropdown>
       </Menu>
+
+      {canEdit && htmlChild.input}
 
       <MovePageModal
         pageId={node.id}

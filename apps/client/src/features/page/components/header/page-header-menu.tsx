@@ -5,6 +5,7 @@ import {
   IconDots,
   IconEye,
   IconEyeOff,
+  IconFileCode,
   IconFileExport,
   IconHistory,
   IconLink,
@@ -48,6 +49,7 @@ import { PageEditModeToggle } from "@/features/user/components/page-state-pref.t
 import MovePageModal from "@/features/page/components/move-page-modal.tsx";
 import PageAttachmentsModal from "@/features/attachments/components/page-attachments-modal.tsx";
 import PresentationModal from "@/features/editor/components/presentation/presentation-modal.tsx";
+import { useReplaceHtml } from "@/features/html-page/hooks/use-html-upload";
 import { useTimeAgo } from "@/hooks/use-time-ago.tsx";
 import { PageShareModal } from "@/ee/page-permission";
 import {
@@ -79,6 +81,7 @@ export default function PageHeaderMenu({ readOnly }: PageHeaderMenuProps) {
     pageId: extractPageSlugId(pageSlug),
   });
   const isDeleted = !!page?.deletedAt;
+  const isHtml = page?.format === "html";
 
   useHotkeys(
     [
@@ -116,24 +119,26 @@ export default function PageHeaderMenu({ readOnly }: PageHeaderMenuProps) {
     <>
       <ConnectionWarning />
 
-      {!readOnly && !page?.isBase && (
+      {!readOnly && !page?.isBase && !isHtml && (
         <PageEditModeToggle pageId={page?.id} />
       )}
 
       <PageShareModal readOnly={readOnly} />
 
-      <Tooltip label={t("Comments")} openDelay={250} withArrow>
-        <ActionIcon
-          variant="subtle"
-          color="dark"
-          aria-label={t("Comments")}
-          {...commentsTriggerProps}
-        >
-          <IconMessage size={20} stroke={2} />
-        </ActionIcon>
-      </Tooltip>
+      {!isHtml && (
+        <Tooltip label={t("Comments")} openDelay={250} withArrow>
+          <ActionIcon
+            variant="subtle"
+            color="dark"
+            aria-label={t("Comments")}
+            {...commentsTriggerProps}
+          >
+            <IconMessage size={20} stroke={2} />
+          </ActionIcon>
+        </Tooltip>
+      )}
 
-      {!page?.isBase && (
+      {!page?.isBase && !isHtml && (
         <Tooltip label={t("Table of contents")} openDelay={250} withArrow>
           <ActionIcon
             variant="subtle"
@@ -193,6 +198,8 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
   const addFavoriteMutation = useAddFavoriteMutation();
   const removeFavoriteMutation = useRemoveFavoriteMutation();
   const isFavorited = page?.id ? favoriteIds.has(page.id) : false;
+  const isHtml = page?.format === "html";
+  const replaceHtml = useReplaceHtml(isHtml ? page?.id : undefined);
   const { data: watchStatus } = useWatchStatusQuery(page?.id);
   const watchPage = useWatchPageMutation();
   const unwatchPage = useUnwatchPageMutation();
@@ -278,7 +285,7 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             {t("Copy link")}
           </Menu.Item>
 
-          {!page?.isBase && (
+          {!page?.isBase && !isHtml && (
             <Tooltip
               label={exportDisabledLabel}
               disabled={!exportDisabled}
@@ -325,9 +332,9 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!page?.isBase && <Menu.Divider />}
+          {!page?.isBase && !isHtml && <Menu.Divider />}
 
-          {!page?.isBase && (
+          {!page?.isBase && !isHtml && (
             <Menu.Item leftSection={<IconArrowsHorizontal size={16} />}>
               <Group wrap="nowrap">
                 <PageWidthToggle label={t("Full width")} />
@@ -335,7 +342,7 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!page?.isBase && (
+          {!page?.isBase && !isHtml && (
             <Menu.Item
               leftSection={<IconHistory size={16} />}
               onClick={openHistoryModal}
@@ -344,7 +351,7 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!page?.isBase && (
+          {!page?.isBase && !isHtml && (
             <Menu.Item
               leftSection={<IconPaperclip size={16} />}
               onClick={openAttachmentsModal}
@@ -353,7 +360,7 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!page?.isBase && (
+          {!page?.isBase && !isHtml && (
             <Menu.Item
               leftSection={<IconPresentation size={16} />}
               onClick={handleOpenPresentation}
@@ -362,7 +369,7 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!readOnly && !page?.isBase && (
+          {!readOnly && !page?.isBase && !isHtml && (
             <PageVerificationMenuItem
               pageId={page?.id}
               onClick={openVerificationModal}
@@ -370,6 +377,15 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
           )}
 
           <Menu.Divider />
+
+          {!readOnly && isHtml && (
+            <Menu.Item
+              leftSection={<IconFileCode size={16} />}
+              onClick={replaceHtml.open}
+            >
+              {t("Replace HTML")}
+            </Menu.Item>
+          )}
 
           {!readOnly && (
             <Menu.Item
@@ -465,6 +481,8 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
           </>
         </Menu.Dropdown>
       </Menu>
+
+      {replaceHtml.input}
 
       <ExportModal
         type="page"
