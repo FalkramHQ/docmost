@@ -92,10 +92,29 @@ export class HtmlPageService {
     assertHtmlPage(page);
     return this.db
       .selectFrom('pageHtmlVersions')
-      .select(['id', 'createdAt', 'createdById'])
-      .where('pageId', '=', page.id)
-      .orderBy('createdAt', 'desc')
+      .leftJoin('users', 'users.id', 'pageHtmlVersions.createdById')
+      .select([
+        'pageHtmlVersions.id',
+        'pageHtmlVersions.createdAt',
+        'pageHtmlVersions.createdById',
+        'users.name as createdByName',
+        'users.avatarUrl as createdByAvatarUrl',
+      ])
+      .where('pageHtmlVersions.pageId', '=', page.id)
+      .orderBy('pageHtmlVersions.createdAt', 'desc')
       .execute();
+  }
+
+  async getVersion(page: Page, versionId: string) {
+    assertHtmlPage(page);
+    const version = await this.db
+      .selectFrom('pageHtmlVersions')
+      .select(['id', 'html', 'createdAt'])
+      .where('id', '=', versionId)
+      .where('pageId', '=', page.id)
+      .executeTakeFirst();
+    if (!version) throw new NotFoundException('Version not found');
+    return version;
   }
 
   // Snapshots the current HTML into versions before overwriting, so a replace or restore never loses content.
@@ -103,15 +122,21 @@ export class HtmlPageService {
     await executeTx(this.db, async (trx) => {
       const current = await trx
         .selectFrom('pageHtml')
-        .select('html')
+        .select(['html', 'updatedById', 'updatedAt'])
         .where('pageId', '=', pageId)
         .forUpdate()
         .executeTakeFirst();
       if (!current) throw new NotFoundException('HTML content not found');
 
+      // A version keeps the author and time of the content it holds, not of the replacement.
       await trx
         .insertInto('pageHtmlVersions')
-        .values({ pageId, html: current.html, createdById: userId })
+        .values({
+          pageId,
+          html: current.html,
+          createdById: current.updatedById,
+          createdAt: current.updatedAt,
+        })
         .execute();
 
       await trx

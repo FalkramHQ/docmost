@@ -51,3 +51,35 @@ export async function replaceHtmlPage(
   });
   return req.data;
 }
+
+export interface IHtmlPageVersion {
+  id: string;
+  createdAt: string;
+  createdById: string | null;
+  createdByName: string | null;
+  createdByAvatarUrl: string | null;
+}
+
+export async function getHtmlVersions(pageId: string): Promise<IHtmlPageVersion[]> {
+  const req = await api.post<IHtmlPageVersion[]>("/html-pages/versions", { pageId });
+  return req.data;
+}
+
+export async function getHtmlVersion(
+  pageId: string,
+  versionId: string,
+): Promise<{ id: string; html: string; createdAt: string }> {
+  const req = await api.post("/html-pages/version", { pageId, versionId });
+  return req.data;
+}
+
+export async function restoreHtmlVersion(
+  pageId: string,
+  versionId: string,
+): Promise<IHtmlPageContent> {
+  const req = await api.post<IHtmlPageContent>("/html-pages/restore", {
+    pageId,
+    versionId,
+  });
+  return req.data;
+}

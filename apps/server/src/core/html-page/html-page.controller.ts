@@ -35,6 +35,7 @@ class HtmlPageIdDto {
   pageId: string;
 }
 
+// Also used by /version: a page id plus one of its version ids.
 class HtmlPageRestoreDto extends HtmlPageIdDto {
   @IsUUID()
   versionId: string;
@@ -118,6 +119,15 @@ export class HtmlPageController {
     const page = await this.findLivePage(dto.pageId);
     await this.pageAccessService.validateCanView(page, user);
     return this.htmlPageService.listVersions(page);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('version')
+  @OAuthScope('read')
+  async version(@Body() dto: HtmlPageRestoreDto, @AuthUser() user: User) {
+    const page = await this.findLivePage(dto.pageId);
+    await this.pageAccessService.validateCanView(page, user);
+    return this.htmlPageService.getVersion(page, dto.versionId);
   }
 
   @HttpCode(HttpStatus.OK)

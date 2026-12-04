@@ -50,6 +50,7 @@ import MovePageModal from "@/features/page/components/move-page-modal.tsx";
 import PageAttachmentsModal from "@/features/attachments/components/page-attachments-modal.tsx";
 import PresentationModal from "@/features/editor/components/presentation/presentation-modal.tsx";
 import { useReplaceHtml } from "@/features/html-page/hooks/use-html-upload";
+import { HtmlHistoryModal } from "@/features/html-page/components/html-history-modal";
 import { useTimeAgo } from "@/hooks/use-time-ago.tsx";
 import { PageShareModal } from "@/ee/page-permission";
 import {
@@ -200,6 +201,7 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
   const isFavorited = page?.id ? favoriteIds.has(page.id) : false;
   const isHtml = page?.format === "html";
   const replaceHtml = useReplaceHtml(isHtml ? page?.id : undefined);
+  const [htmlHistoryOpened, htmlHistory] = useDisclosure(false);
   const { data: watchStatus } = useWatchStatusQuery(page?.id);
   const watchPage = useWatchPageMutation();
   const unwatchPage = useUnwatchPageMutation();
@@ -342,10 +344,10 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!page?.isBase && !isHtml && (
+          {!page?.isBase && (
             <Menu.Item
               leftSection={<IconHistory size={16} />}
-              onClick={openHistoryModal}
+              onClick={isHtml ? htmlHistory.open : openHistoryModal}
             >
               {t("Page history")}
             </Menu.Item>
@@ -483,6 +485,16 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
       </Menu>
 
       {replaceHtml.input}
+
+      {isHtml && (
+        <HtmlHistoryModal
+          pageId={page.id}
+          pageTitle={page.title}
+          opened={htmlHistoryOpened}
+          onClose={htmlHistory.close}
+          readOnly={readOnly}
+        />
+      )}
 
       <ExportModal
         type="page"
