@@ -15,6 +15,7 @@ import DocsPageNav from "@/features/public-space/components/docs/docs-page-nav.t
 import DocsFooterBranding from "@/features/public-space/components/docs/docs-footer-branding.tsx";
 import { PublicPageCover } from "@/features/page-cover/components/public-page-cover.tsx";
 import { HtmlFrame } from "@/features/html-page/components/html-frame";
+import { usePublishPublicHtml } from "@/features/html-page/hooks/use-public-html";
 
 export default function SharedPage() {
   const { t } = useTranslation();
@@ -25,6 +26,7 @@ export default function SharedPage() {
   const { data, isLoading, isError, error } = useSharePageQuery({
     pageId: extractPageSlugId(pageSlug),
   });
+  usePublishPublicHtml(data?.html);
 
   const sharedTreeData = useAtomValue(sharedTreeDataAtom);
 

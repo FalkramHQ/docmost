@@ -6,7 +6,6 @@ import {
   HttpCode,
   HttpStatus,
   NotFoundException,
-  PayloadTooLargeException,
   Post,
   Req,
   UseGuards,
@@ -36,8 +35,7 @@ class HtmlPageIdDto {
   pageId: string;
 }
 
-// Also used by /version: a page id plus one of its version ids.
-class HtmlPageRestoreDto extends HtmlPageIdDto {
+class HtmlPageVersionDto extends HtmlPageIdDto {
   @IsUUID()
   versionId: string;
 }
@@ -127,7 +125,7 @@ export class HtmlPageController {
   @HttpCode(HttpStatus.OK)
   @Post('version')
   @OAuthScope('read')
-  async version(@Body() dto: HtmlPageRestoreDto, @AuthUser() user: User) {
+  async version(@Body() dto: HtmlPageVersionDto, @AuthUser() user: User) {
     const page = await this.findLivePage(dto.pageId);
     await this.pageAccessService.validateCanView(page, user);
     return this.htmlPageService.getVersion(page, dto.versionId);
@@ -136,7 +134,7 @@ export class HtmlPageController {
   @HttpCode(HttpStatus.OK)
   @Post('restore')
   @OAuthScope('write')
-  async restore(@Body() dto: HtmlPageRestoreDto, @AuthUser() user: User) {
+  async restore(@Body() dto: HtmlPageVersionDto, @AuthUser() user: User) {
     const page = await this.findLivePage(dto.pageId);
     await this.pageAccessService.validateCanEdit(page, user);
     await this.htmlPageLock.assertCanModify(page, user);
@@ -192,7 +190,11 @@ async function readHtmlUpload(req: any) {
   if (!file) throw new BadRequestException('Failed to upload file');
 
   const ext = path.extname(file.filename).toLowerCase();
-  if (!HTML_EXTENSIONS.includes(ext)) {
+  // Browsers send text/html; some clients (curl, scripts) send a generic type.
+  const typeOk = ['text/html', 'application/octet-stream', ''].includes(
+    (file.mimetype ?? '').toLowerCase(),
+  );
+  if (!HTML_EXTENSIONS.includes(ext) || !typeOk) {
     throw new BadRequestException('Only .html or .htm files are allowed');
   }
 
@@ -217,5 +219,5 @@ async function readHtmlUpload(req: any) {
 }
 
 function tooLarge() {
-  return new PayloadTooLargeException('File too large. Exceeds the 5 MB limit');
+  return new BadRequestException('File too large. Exceeds the 5 MB limit');
 }

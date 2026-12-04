@@ -99,6 +99,55 @@ describe('sanitizeHtml', () => {
       expect(out).not.toMatch(/expression\s*\(/i);
       expect(out).toContain('color: blue');
     });
+
+    it.each([
+      ['hex escape', String.raw`@\69mport url("http://intranet.test/x.css");`],
+      ['hex escape with space', String.raw`@\000069 mport url("http://intranet.test/x.css");`],
+      ['char escape', String.raw`@i\mport url("http://intranet.test/x.css");`],
+      ['upper case', '@IMPORT url("http://intranet.test/x.css");'],
+    ])('removes an escaped @import (%s)', (_, rule) => {
+      const out = sanitizeHtml(doc(`<style>${rule} p { color: blue }</style>`, ''));
+      expect(out).not.toContain('intranet.test');
+      expect(out).toContain('color: blue');
+    });
+
+    it('removes an escaped expression()', () => {
+      const out = sanitizeHtml(
+        doc('', String.raw`<p style="width: e\78pression(alert(1)); color: blue">x</p>`),
+      );
+      expect(out).toContain('blocked(');
+      expect(out).toContain('color: blue');
+    });
+
+    it('keeps other at-rules', () => {
+      const css = '@media (max-width: 600px) { p { color: red } } @font-face { font-family: X; }';
+      const out = sanitizeHtml(doc(`<style>${css}</style>`, ''));
+      expect(out).toContain('@media (max-width: 600px)');
+      expect(out).toContain('@font-face');
+    });
+  });
+
+  describe('URLs', () => {
+    it.each([
+      ['relative image', '<img src="/api/files/secret.png">', /src=/],
+      ['protocol-relative image', '<img src="//intranet.test/x.png">', /src=/],
+      ['relative link', '<a href="../settings">x</a>', /href=/],
+      ['relative srcset', '<img srcset="/a.png 1x, https://cdn.test/b.png 2x">', /srcset=/],
+      ['data: on audio', '<audio src="data:audio/wav;base64,AAAA"></audio>', /src=/],
+      ['data: html on img', '<img src="data:text/html;base64,PHNjcmlwdD4=">', /src=/],
+    ])('drops a %s', (_, body, attr) => {
+      expect(sanitizeHtml(doc('', body)).split('<body>')[1]).not.toMatch(attr);
+    });
+
+    it.each([
+      ['https image', '<img src="https://cdn.test/x.png">', 'src="https://cdn.test/x.png"'],
+      ['data image', '<img src="data:image/png;base64,iVBORw0KGgo=">', 'data:image/png'],
+      ['anchor link', '<a href="#top">x</a>', 'href="#top"'],
+      ['mailto link', '<a href="mailto:a@b.test">x</a>', 'mailto:a@b.test'],
+      ['svg gradient fill', '<svg><defs><linearGradient id="g"></linearGradient></defs><rect fill="url(#g)"/></svg>', 'url(#g)'],
+    ])('keeps a %s', (_, body, expected) => {
+      expect(sanitizeHtml(doc('', body))).toContain(expected);
+    });
   });
 
   it('is idempotent', () => {

@@ -49,6 +49,55 @@ export class HtmlPageLockService {
     }
   }
 
+  /** Trash and move-to-space take the whole subtree, so every locked HTML page in it must be one this user may change. */
+  async assertCanChangeSubtree(page: Page, user: User): Promise<void> {
+    const locked = await this.db
+      .withRecursive('subtree', (db) =>
+        db
+          .selectFrom('pages')
+          .select(['id', 'spaceId'])
+          .where('id', '=', page.id)
+          .unionAll((exp) =>
+            exp
+              .selectFrom('pages as p')
+              .select(['p.id', 'p.spaceId'])
+              .innerJoin('subtree as s', 'p.parentPageId', 's.id')
+              .where('p.deletedAt', 'is', null)
+              .whereRef('p.spaceId', '=', 's.spaceId'),
+          ),
+      )
+      .selectFrom('subtree')
+      .innerJoin('pageHtml', 'pageHtml.pageId', 'subtree.id')
+      .innerJoin('pages', 'pages.id', 'subtree.id')
+      .select(['pages.id', 'pages.creatorId', 'pages.spaceId', 'pages.format'])
+      .where('pageHtml.lockedById', 'is not', null)
+      .execute();
+
+    for (const lockedPage of locked) {
+      if (!(await this.canManageLock(lockedPage as Page, user))) {
+        throw new ForbiddenException(
+          lockedPage.id === page.id
+            ? 'This page is locked'
+            : 'A locked page inside this page blocks this change',
+        );
+      }
+    }
+  }
+
+  /** pages/update: lock check, and HTML pages only change by uploading a file, never through editor content. */
+  async assertCanUpdate(
+    page: Page,
+    user: User,
+    dto: { content?: unknown },
+  ): Promise<void> {
+    if (page.format === 'html' && dto.content != null) {
+      throw new BadRequestException(
+        'HTML pages are changed by uploading a new file',
+      );
+    }
+    await this.assertCanModify(page, user);
+  }
+
   async setLocked(page: Page, user: User, locked: boolean): Promise<void> {
     if (page.format !== 'html') {
       throw new BadRequestException('Not an HTML page');

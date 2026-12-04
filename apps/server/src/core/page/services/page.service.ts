@@ -547,6 +547,7 @@ export class PageService {
         'spaceId',
         'creatorId',
         'isBase',
+        'format',
         'updatedAt',
         'deletedAt',
       ])

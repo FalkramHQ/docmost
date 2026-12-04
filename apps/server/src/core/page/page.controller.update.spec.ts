@@ -27,7 +27,10 @@ describe('PageController update', () => {
       {} as any,
       {} as any,
       {} as any,
-      { assertCanModify: jest.fn(async () => undefined) } as any,
+      {
+        assertCanModify: jest.fn(async () => undefined),
+        assertCanUpdate: jest.fn(async () => undefined),
+      } as any,
     );
 
     return { controller, pageService };

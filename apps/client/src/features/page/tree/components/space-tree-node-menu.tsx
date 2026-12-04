@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useAtom } from "jotai";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
@@ -43,6 +44,8 @@ import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts
 import type { SpaceTreeNode } from "@/features/page/tree/types.ts";
 import classes from "@/features/page/tree/styles/tree.module.css";
 import { useCreateHtmlChild } from "@/features/html-page/hooks/use-html-upload";
+import { useHtmlPageQuery } from "@/features/html-page/hooks/use-html-page-query";
+import { isLockedForUser } from "@/features/html-page/html-page-service";
 
 export interface NodeMenuProps {
   node: SpaceTreeNode;
@@ -51,6 +54,15 @@ export interface NodeMenuProps {
 
 export function NodeMenu({ node, canEdit }: NodeMenuProps) {
   const { t } = useTranslation();
+  const [menuOpened, setMenuOpened] = useState(false);
+  // Fork: a locked HTML page hides Move and Trash for users the lock blocks (the server refuses them anyway).
+  const htmlPage = useHtmlPageQuery(
+    menuOpened && node.format === "html" ? node.id : undefined,
+  );
+  const canModify =
+    canEdit &&
+    (node.format !== "html" ||
+      (!!htmlPage.data && !isLockedForUser(htmlPage.data)));
   const clipboard = useClipboard({ timeout: 500 });
   const { spaceSlug } = useParams();
   const { exportDisabled, exportDisabledLabel } = useExportDisabled(spaceSlug);
@@ -140,7 +152,7 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
 
   return (
     <>
-      <Menu shadow="md" width={200}>
+      <Menu shadow="md" width={200} onChange={setMenuOpened}>
         <Menu.Target>
           <ActionIcon
             variant="subtle"
@@ -234,16 +246,18 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
                 {t("Add HTML page from file")}
               </Menu.Item>
 
-              <Menu.Item
-                leftSection={<IconArrowRight size={16} />}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  openMovePageModal();
-                }}
-              >
-                {t("Move")}
-              </Menu.Item>
+              {canModify && (
+                <Menu.Item
+                  leftSection={<IconArrowRight size={16} />}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openMovePageModal();
+                  }}
+                >
+                  {t("Move")}
+                </Menu.Item>
+              )}
 
               <Menu.Item
                 leftSection={<IconCopy size={16} />}
@@ -256,20 +270,22 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
                 {t("Copy to space")}
               </Menu.Item>
 
-              <Menu.Divider />
-              <Menu.Item
-                c="red"
-                leftSection={<IconTrash size={16} />}
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  openDeleteModal({
-                    onConfirm: () => handleDelete(node.id),
-                  });
-                }}
-              >
-                {t("Move to trash")}
-              </Menu.Item>
+              {canModify && <Menu.Divider />}
+              {canModify && (
+                <Menu.Item
+                  c="red"
+                  leftSection={<IconTrash size={16} />}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    openDeleteModal({
+                      onConfirm: () => handleDelete(node.id),
+                    });
+                  }}
+                >
+                  {t("Move to trash")}
+                </Menu.Item>
+              )}
             </>
           )}
         </Menu.Dropdown>

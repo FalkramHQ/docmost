@@ -1,4 +1,4 @@
-import { ForbiddenException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException } from '@nestjs/common';
 import { HtmlPageLockService } from './html-page-lock.service';
 
 const CREATOR = 'creator';
@@ -45,6 +45,19 @@ describe('HtmlPageLockService', () => {
     const { service, db } = makeService({ lockedById: CREATOR });
     await service.assertCanModify({ ...page, format: 'doc' }, user('x'));
     expect(db.selectFrom).not.toHaveBeenCalled();
+  });
+
+  it('refuses editor content on HTML pages, even from the creator', async () => {
+    const { service } = makeService({ lockedById: null });
+    await expect(
+      service.assertCanUpdate(page, user(CREATOR), { content: { type: 'doc' } }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    await expect(
+      service.assertCanUpdate(page, user(CREATOR), { content: undefined }),
+    ).resolves.toBeUndefined();
+    await expect(
+      service.assertCanUpdate({ ...page, format: 'doc' }, user('x'), { content: {} }),
+    ).resolves.toBeUndefined();
   });
 
   it('refuses lock changes from other editors', async () => {

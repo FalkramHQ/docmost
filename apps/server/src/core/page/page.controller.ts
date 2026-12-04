@@ -140,6 +140,7 @@ export class PageController {
     }
 
     await this.pageAccessService.validateCanEdit(page, user);
+    await this.htmlPageLock.assertCanModify(page, user);
 
     return this.labelService.addLabelsToPage(
       page.id,
@@ -160,6 +161,7 @@ export class PageController {
     }
 
     await this.pageAccessService.validateCanEdit(page, user);
+    await this.htmlPageLock.assertCanModify(page, user);
 
     await this.labelService.removeLabelFromPage(
       page.id,
@@ -291,7 +293,7 @@ export class PageController {
       page,
       user,
     );
-    await this.htmlPageLock.assertCanModify(page, user);
+    await this.htmlPageLock.assertCanUpdate(page, user, updatePageDto);
 
     const updatedPage = await this.pageService.update(
       page,
@@ -357,7 +359,7 @@ export class PageController {
     } else {
       // User with edit permission can delete
       await this.pageAccessService.validateCanEdit(page, user);
-      await this.htmlPageLock.assertCanModify(page, user);
+      await this.htmlPageLock.assertCanChangeSubtree(page, user);
 
       await this.pageService.removePage(
         deletePageDto.pageId,
@@ -403,6 +405,7 @@ export class PageController {
 
     // make sure they have page level access to the page
     await this.pageAccessService.validateCanEdit(page, user);
+    await this.htmlPageLock.assertCanModify(page, user);
 
     await this.pageRepo.restorePage(pageIdDto.pageId, workspace.id);
 
@@ -626,7 +629,7 @@ export class PageController {
 
     // Check page-level edit permission on the source page
     await this.pageAccessService.validateCanEdit(movedPage, user);
-    await this.htmlPageLock.assertCanModify(movedPage, user);
+    await this.htmlPageLock.assertCanChangeSubtree(movedPage, user);
 
     // Moves only accessible pages; inaccessible child pages become root pages in original space
     const { childPageIds, deletedShares } =

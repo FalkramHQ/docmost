@@ -2628,5 +2628,22 @@
   "This group has no members.": "This group has no members.",
   "Change default value?": "Change default value?",
   "Rows without a value will get the new default. Rows that already have one won't change.": "Rows without a value will get the new default. Rows that already have one won't change.",
-  "Change default": "Change default"
+  "Change default": "Change default",
+  "Add HTML page from file": "Add HTML page from file",
+  "Failed to create HTML page": "Failed to create HTML page",
+  "Failed to replace HTML": "Failed to replace HTML",
+  "Failed to restore": "Failed to restore",
+  "Failed to update lock": "Failed to update lock",
+  "HTML page (keep layout)": "HTML page (keep layout)",
+  "HTML replaced": "HTML replaced",
+  "Keeps the original HTML and CSS as a read-only page": "Keeps the original HTML and CSS as a read-only page",
+  "Lock page": "Lock page",
+  "Locked. Only the author and admins can change this page.": "Locked. Only the author and admins can change this page.",
+  "Page locked": "Page locked",
+  "Page unlocked": "Page unlocked",
+  "Replace HTML": "Replace HTML",
+  "Unlock page": "Unlock page",
+  "Restore this version? The current HTML is kept as an earlier version.": "Restore this version? The current HTML is kept as an earlier version.",
+  "Only .html or .htm files are allowed": "Only .html or .htm files are allowed",
+  "File too large. Exceeds the 5 MB limit": "File too large. Exceeds the 5 MB limit"
 }

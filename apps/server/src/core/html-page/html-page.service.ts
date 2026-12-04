@@ -74,7 +74,8 @@ export class HtmlPageService {
       .where('pageId', '=', page.id)
       .executeTakeFirst();
     if (!version) throw new NotFoundException('Version not found');
-    await this.writeHtml(page.id, version.html, userId);
+    // Re-sanitize so versions stored before a sanitizer fix can't bring old gaps back.
+    await this.writeHtml(page.id, sanitizeHtml(version.html), userId);
   }
 
   async getHtml(page: Page) {

@@ -36,11 +36,49 @@ const BLOCK_SELECTOR =
   'address, article, aside, blockquote, br, caption, dd, div, dl, dt, figcaption, figure, footer, ' +
   'h1, h2, h3, h4, h5, h6, header, hr, li, main, nav, ol, p, pre, section, table, td, th, tr, ul, text';
 
-const CSS_IMPORT = /@import\b[^;]*;?/gi;
-const CSS_EXPRESSION = /expression\s*\(/gi;
+// A CSS identifier, including escapes browsers decode, so `@\69mport` is still caught as `@import`.
+const CSS_IDENT = String.raw`(?:[\w-]|\\[0-9a-fA-F]{1,6}\s?|\\[^\r\n0-9a-fA-F])+`;
+const CSS_AT_RULE = new RegExp(String.raw`@(${CSS_IDENT})([^;{}]*;?)`, 'g');
+const CSS_FUNCTION = new RegExp(
+  String.raw`(${CSS_IDENT})(?:\s|/\*[\s\S]*?\*/)*\(`,
+  'g',
+);
+
+function decodeCssIdent(ident: string): string {
+  return ident
+    .replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, hex) =>
+      String.fromCodePoint(parseInt(hex, 16) || 0xfffd),
+    )
+    .replace(/\\(.)/g, '$1')
+    .toLowerCase();
+}
 
 export function stripDangerousCss(css: string): string {
-  return css.replace(CSS_IMPORT, '').replace(CSS_EXPRESSION, 'blocked(');
+  return css
+    .replace(CSS_AT_RULE, (rule, name) =>
+      decodeCssIdent(name) === 'import' ? '' : rule,
+    )
+    .replace(CSS_FUNCTION, (fn, name) =>
+      decodeCssIdent(name) === 'expression' ? 'blocked(' : fn,
+    );
+}
+
+const URL_ATTRS = ['href', 'src', 'xlink:href', 'poster', 'background', 'srcset'];
+// Rule: external assets by absolute URL only. Relative URLs would resolve against the Docmost origin.
+const ABSOLUTE_URL = /^(?:https?:\/\/|mailto:|tel:|#)/i;
+const DATA_IMAGE = /^data:image\//i;
+
+function isAllowedUrl(el: Element, attr: string, value: string): boolean {
+  const url = value.trim();
+  if (attr === 'srcset') {
+    return url
+      .split(',')
+      .every((candidate) => ABSOLUTE_URL.test(candidate.trim().split(/\s+/)[0]));
+  }
+  if (DATA_IMAGE.test(url)) {
+    return ['img', 'image'].includes(el.nodeName.toLowerCase());
+  }
+  return ABSOLUTE_URL.test(url);
 }
 
 function isAllowedStylesheetLink(el: Element): boolean {
@@ -77,6 +115,13 @@ export function sanitizeHtml(raw: string): string {
     purify.addHook('afterSanitizeAttributes', (node) => {
       if (node.nodeName === 'LINK' && !isAllowedStylesheetLink(node)) {
         node.remove();
+        return;
+      }
+      for (const attr of URL_ATTRS) {
+        const value = node.getAttribute?.(attr);
+        if (value != null && !isAllowedUrl(node, attr, value)) {
+          node.removeAttribute(attr);
+        }
       }
     });
 

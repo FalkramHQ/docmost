@@ -9,6 +9,8 @@ export type SpaceTreeNode = {
   parentPageId: string;
   hasChildren: boolean;
   isBase?: boolean;
+  /** Fork: "html" for uploaded HTML pages. */
+  format?: "doc" | "html";
   canEdit?: boolean;
   children: SpaceTreeNode[];
 };

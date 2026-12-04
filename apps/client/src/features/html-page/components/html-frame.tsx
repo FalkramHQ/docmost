@@ -10,16 +10,24 @@ interface HtmlFrameProps {
 export function HtmlFrame({ html, title }: HtmlFrameProps) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const observerRef = useRef<ResizeObserver | null>(null);
-  const [height, setHeight] = useState(0);
+  const [height, setHeight] = useState<number | null>(null);
   const srcDoc = useMemo(() => withLinkTarget(html), [html]);
 
   useEffect(() => () => observerRef.current?.disconnect(), []);
 
   const handleLoad = () => {
     observerRef.current?.disconnect();
-    const root = frameRef.current?.contentDocument?.documentElement;
+    const doc = frameRef.current?.contentDocument;
+    const root = doc?.documentElement;
     if (!root) return;
-    const measure = () => setHeight(root.scrollHeight);
+    // scrollHeight never drops below the frame's own height, so measure the document box to let it shrink too.
+    // body.scrollHeight catches content that overflows the box (absolute positioning, negative margins).
+    const measure = () =>
+      setHeight(
+        Math.ceil(
+          Math.max(root.getBoundingClientRect().height, doc.body?.scrollHeight ?? 0),
+        ),
+      );
     measure();
     // Re-measure when web fonts, images or styles change the content size.
     observerRef.current = new ResizeObserver(measure);
@@ -37,7 +45,7 @@ export function HtmlFrame({ html, title }: HtmlFrameProps) {
       style={{
         display: "block",
         width: "100%",
-        height: height || 200,
+        height: height ?? 200,
         border: 0,
       }}
     />

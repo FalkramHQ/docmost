@@ -14,6 +14,7 @@ import { timeAgo } from "@/lib/time.ts";
 import styles from "@/features/public-space/components/docs/docs.module.css";
 import { PublicPageCover } from "@/features/page-cover/components/public-page-cover.tsx";
 import { HtmlFrame } from "@/features/html-page/components/html-frame";
+import { usePublishPublicHtml } from "@/features/html-page/hooks/use-public-html";
 
 export default function PublicSpacePage() {
   const { t } = useTranslation();
@@ -23,6 +24,7 @@ export default function PublicSpacePage() {
     spaceSlug,
     pageSlugId: pageSlug ? extractPageSlugId(pageSlug) : undefined,
   });
+  usePublishPublicHtml(data?.html);
 
   if (isLoading) {
     return (
