@@ -13,6 +13,7 @@ import { CustomAvatar } from "@/components/ui/custom-avatar.tsx";
 import { timeAgo } from "@/lib/time.ts";
 import styles from "@/features/public-space/components/docs/docs.module.css";
 import { PublicPageCover } from "@/features/page-cover/components/public-page-cover.tsx";
+import { HtmlFrame } from "@/features/html-page/components/html-frame";
 
 export default function PublicSpacePage() {
   const { t } = useTranslation();
@@ -87,6 +88,8 @@ export default function PublicSpacePage() {
         }
         trailingSpace={false}
       />
+
+      {data.html != null && <HtmlFrame html={data.html} title={data.page.title} />}
 
       <DocsPageNav />
     </div>

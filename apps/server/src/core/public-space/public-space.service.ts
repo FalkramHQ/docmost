@@ -166,6 +166,9 @@ export class PublicSpaceService {
 
     return {
       page,
+      html: includeContent
+        ? await this.shareService.getPublicHtml(page)
+        : undefined,
       space: this.toPublicSpaceFields(space),
       searchIndexing: publicSpace.searchIndexing,
       appearance: this.toPublicAppearance(publicSpace, workspace),

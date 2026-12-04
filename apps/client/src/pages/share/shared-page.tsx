@@ -14,6 +14,7 @@ import DocsBreadcrumbs from "@/features/public-space/components/docs/docs-breadc
 import DocsPageNav from "@/features/public-space/components/docs/docs-page-nav.tsx";
 import DocsFooterBranding from "@/features/public-space/components/docs/docs-footer-branding.tsx";
 import { PublicPageCover } from "@/features/page-cover/components/public-page-cover.tsx";
+import { HtmlFrame } from "@/features/html-page/components/html-frame";
 
 export default function SharedPage() {
   const { t } = useTranslation();
@@ -89,6 +90,8 @@ export default function SharedPage() {
         shareId={data.share.id}
         trailingSpace={false}
       />
+
+      {data.html != null && <HtmlFrame html={data.html} title={data.page.title} />}
 
       <DocsPageNav />
 

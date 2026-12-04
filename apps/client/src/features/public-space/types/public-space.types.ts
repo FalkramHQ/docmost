@@ -34,6 +34,8 @@ export interface IPublicSpaceTree {
 
 export interface IPublicSpacePage {
   page: IPage | null;
+  /** Fork: stored HTML when page.format is "html". */
+  html?: string;
   space: IPublicSpaceSummary;
   searchIndexing: boolean;
   appearance?: IPublicSpaceAppearance;
