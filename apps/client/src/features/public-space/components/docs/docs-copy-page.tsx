@@ -6,11 +6,16 @@ import { getPageHTML, htmlToMarkdown } from "@docmost/editor-ext";
 import { readOnlyEditorAtom } from "@/features/editor/atoms/editor-atoms.ts";
 import { useDocsCurrentPage } from "@/features/public-space/hooks/use-docs-current-page.ts";
 import { useClipboard } from "@/hooks/use-clipboard";
+import {
+  htmlPageBody,
+  publicHtmlAtom,
+} from "@/features/html-page/hooks/use-public-html";
 import styles from "./docs.module.css";
 
 export default function DocsCopyPage() {
   const { t } = useTranslation();
   const editor = useAtomValue(readOnlyEditorAtom);
+  const publicHtml = useAtomValue(publicHtmlAtom);
   const page = useDocsCurrentPage();
   const clipboard = useClipboard();
 
@@ -20,7 +25,10 @@ export default function DocsCopyPage() {
 
   const handleCopy = () => {
     if (editor.isDestroyed) return;
-    const markdown = htmlToMarkdown(getPageHTML(editor));
+    // Fork: HTML pages render in a frame, so copy the stored HTML instead of the (empty) editor.
+    const markdown = htmlToMarkdown(
+      publicHtml ? htmlPageBody(publicHtml) : getPageHTML(editor),
+    );
     const title = page?.name ? `# ${page.name}\n\n` : "";
     clipboard.copy(`${title}${markdown}`);
   };

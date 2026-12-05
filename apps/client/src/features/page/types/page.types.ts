@@ -16,6 +16,7 @@ export interface IPage {
   workspaceId: string;
   isLocked: boolean;
   isBase: boolean;
+  format?: "doc" | "html";
   lastUpdatedById: string | null;
   createdAt: Date;
   updatedAt: Date;

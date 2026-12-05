@@ -167,7 +167,22 @@ export class ShareService {
       page.coverPhoto = await this.updatePublicCoverPhoto(page);
     }
 
-    return { page, share };
+    return {
+      page,
+      share,
+      html: includeContent ? await this.getPublicHtml(page) : undefined,
+    };
+  }
+
+  /** Fork: stored HTML of an HTML page. Call only after the share or public-space access checks. */
+  async getPublicHtml(page: Page): Promise<string | undefined> {
+    if (page.format !== 'html') return undefined;
+    const row = await this.db
+      .selectFrom('pageHtml')
+      .select('html')
+      .where('pageId', '=', page.id)
+      .executeTakeFirst();
+    return row?.html;
   }
 
   async getShareForPage(pageId: string, workspaceId: string) {

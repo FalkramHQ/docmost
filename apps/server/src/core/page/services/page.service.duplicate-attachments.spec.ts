@@ -66,6 +66,13 @@ function makeService(pageContent: any = content, extraRows: any[] = []) {
   } as any;
 
   const inserted: any[] = [];
+  // No HTML pages among the copies (fork's copyHtmlPages reads page_html in the same transaction).
+  const noHtmlRows: any = {
+    innerJoin: () => noHtmlRows,
+    select: () => noHtmlRows,
+    where: () => noHtmlRows,
+    execute: async () => [],
+  };
   const trx = {
     insertInto: () => ({
       values: (values: any) => ({
@@ -74,6 +81,7 @@ function makeService(pageContent: any = content, extraRows: any[] = []) {
         },
       }),
     }),
+    selectFrom: () => noHtmlRows,
   };
   const selectQuery: any = {
     selectAll: () => selectQuery,

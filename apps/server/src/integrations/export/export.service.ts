@@ -73,6 +73,18 @@ export class ExportService {
   ) {}
 
   async exportPage(format: string, page: Page) {
+    // Fork: HTML pages export their stored, sanitized document (by page id, since callers pass partial pages).
+    const htmlPage = await this.db
+      .selectFrom('pageHtml')
+      .select('html')
+      .where('pageId', '=', page.id)
+      .executeTakeFirst();
+    if (htmlPage) {
+      return format === ExportFormat.Markdown
+        ? htmlToMarkdown(htmlPage.html)
+        : htmlPage.html;
+    }
+
     const titleNode = {
       type: 'heading',
       attrs: { level: 1 },

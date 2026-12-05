@@ -40,6 +40,7 @@ export function buildTree(pages: IPage[]): SpaceTreeNode[] {
       spaceId: page.spaceId,
       parentPageId: page.parentPageId,
       isBase: page.isBase,
+      format: page.format,
       canEdit: page.canEdit ?? page.permissions?.canEdit,
       children: [],
     };

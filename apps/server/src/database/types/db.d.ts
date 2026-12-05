@@ -364,6 +364,25 @@ export interface PageHistory {
   workspaceId: string;
 }
 
+export interface PageHtml {
+  createdAt: Generated<Timestamp>;
+  html: string;
+  lockedAt: Timestamp | null;
+  lockedById: string | null;
+  pageId: string;
+  sizeBytes: number;
+  updatedAt: Generated<Timestamp>;
+  updatedById: string | null;
+}
+
+export interface PageHtmlVersions {
+  createdAt: Generated<Timestamp>;
+  createdById: string | null;
+  html: string;
+  id: Generated<string>;
+  pageId: string;
+}
+
 export interface Pages {
   content: Json | null;
   contributorIds: Generated<string[] | null>;
@@ -374,6 +393,7 @@ export interface Pages {
   creatorId: string | null;
   deletedAt: Timestamp | null;
   deletedById: string | null;
+  format: Generated<string>;
   icon: string | null;
   id: Generated<string>;
   isBase: Generated<boolean>;
@@ -880,6 +900,8 @@ export interface DB {
   pageTransclusions: PageTransclusions;
   pagePermissions: PagePermissions;
   pageHistory: PageHistory;
+  pageHtml: PageHtml;
+  pageHtmlVersions: PageHtmlVersions;
   pageLabels: PageLabels;
   pageVerifications: PageVerifications;
   pageVerifiers: PageVerifiers;

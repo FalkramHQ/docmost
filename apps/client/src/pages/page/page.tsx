@@ -18,6 +18,9 @@ import { IconAlertTriangle } from "@tabler/icons-react";
 import { Button } from "@mantine/core";
 import { ErrorBoundary } from "react-error-boundary";
 import { BasePageView } from "@/ee/base/components/base-view";
+import { HtmlPageView } from "@/features/html-page/components/html-page-view";
+import { useHtmlPageQuery } from "@/features/html-page/hooks/use-html-page-query";
+import { isLockedForUser } from "@/features/html-page/html-page-service";
 import { useHasFeature } from "@/ee/hooks/use-feature";
 import { Feature } from "@/ee/features";
 import { getPageTitle } from "@/features/page/page.utils";
@@ -88,6 +91,7 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
 
   const hasBases = useHasFeature(Feature.BASES);
   const canEdit = !page?.deletedAt && (page?.permissions?.canEdit ?? false);
+  const htmlPage = useHtmlPageQuery(page?.format === "html" ? page.id : undefined);
   const canComment =
     canEdit ||
     (space?.settings?.comments?.allowViewerComments === true);
@@ -115,6 +119,32 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
         error={pageError ?? spaceQuery.error}
         onRetry={pageError || !page ? refetchPage : spaceQuery.refetch}
       />
+    );
+  }
+
+  // Fork: uploaded HTML documents render in a sandboxed frame instead of the editor.
+  if (page.format === "html") {
+    const htmlCanEdit = canEdit && !isLockedForUser(htmlPage.data);
+    return (
+      <div style={{ paddingTop: "var(--page-header-height)" }}>
+        <DocumentTitle
+          title={`${page.icon || ""}  ${getPageTitle(page.title, false, t)}`}
+          withAppName={false}
+        />
+        <MemoizedPageHeader readOnly={!htmlCanEdit} />
+        <div style={{ paddingInline: 24 }}>
+          <SpaceArchivedNotice space={space} />
+          <MemoizedTitleEditor
+            key={page.id}
+            pageId={page.id}
+            slugId={page.slugId}
+            title={page.title}
+            spaceSlug={page.space?.slug ?? ""}
+            editable={htmlCanEdit}
+          />
+          <HtmlPageView pageId={page.id} title={getPageTitle(page.title, false, t)} />
+        </div>
+      </div>
     );
   }
 

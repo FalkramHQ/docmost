@@ -37,6 +37,8 @@ export interface ISharedItem extends IShare {
 
 export interface ISharedPage extends IShare {
   page: IPage;
+  /** Fork: stored HTML when page.format is "html". */
+  html?: string;
   share: IShare & {
     level: number;
     sharedPage: { id: string; slugId: string; title: string; icon: string };
