@@ -54,6 +54,7 @@ function makeService(overrides: any = {}) {
   };
   const shareService = {
     updatePublicAttachments: jest.fn().mockImplementation(async (p) => p.content),
+    getPublicHtml: jest.fn(async () => undefined),
     updatePublicCoverPhoto: jest
       .fn()
       .mockImplementation(async (p) => p.coverPhoto),

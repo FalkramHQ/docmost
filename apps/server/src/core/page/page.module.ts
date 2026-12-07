@@ -12,6 +12,7 @@ import { LabelModule } from '../label/label.module';
 import { ShareModule } from '../share/share.module';
 import { UnsplashModule } from '../../integrations/unsplash/unsplash.module';
 import { PageVerificationInvalidationModule } from './verification/page-verification-invalidation.module';
+import { HtmlPageLockService } from '../html-page/html-page-lock.service';
 
 @Module({
   controllers: [PageController],
@@ -20,8 +21,9 @@ import { PageVerificationInvalidationModule } from './verification/page-verifica
     PageHistoryService,
     TrashCleanupService,
     BacklinkService,
+    HtmlPageLockService,
   ],
-  exports: [PageService, PageHistoryService],
+  exports: [PageService, PageHistoryService, HtmlPageLockService],
   imports: [
     StorageModule,
     CollaborationModule,

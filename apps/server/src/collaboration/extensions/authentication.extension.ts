@@ -104,6 +104,11 @@ export class AuthenticationExtension implements Extension {
       throw new NotFoundException('Page not found');
     }
 
+    // Fork: HTML pages are stored in page_html and never edited through Yjs.
+    if (page.format === 'html') {
+      throw new NotFoundException('Page not found');
+    }
+
     const access = await this.getAccess(user, page);
 
     if (access === 'none') {
