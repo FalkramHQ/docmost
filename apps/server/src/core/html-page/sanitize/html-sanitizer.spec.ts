@@ -54,6 +54,16 @@ describe('sanitizeHtml', () => {
       expect(out).toContain('href="https://docs.test/x"');
     });
 
+    it('keeps alt and data-src-name on data: images', () => {
+      const img =
+        '<img src="data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA==" ' +
+        'alt="Credits page with the top-up button" data-src-name="step1.png">';
+      const out = sanitizeHtml(doc('', img));
+      expect(out).toContain('src="data:image/webp;base64,UklGRhoAAABXRUJQVlA4TA0AAAAvAAAAEAcQERGIiP4HAA=="');
+      expect(out).toContain('alt="Credits page with the top-up button"');
+      expect(out).toContain('data-src-name="step1.png"');
+    });
+
     it('keeps inline SVG shapes, gradients and text', () => {
       const svg =
         '<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="red"/></linearGradient></defs>' +
