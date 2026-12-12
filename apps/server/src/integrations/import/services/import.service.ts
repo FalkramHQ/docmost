@@ -92,6 +92,8 @@ export class ImportService {
         );
       }
     } catch (err) {
+      // Keep messages meant for the caller, such as the missing enterprise module.
+      if (err instanceof BadRequestException) throw err;
       const message = 'Error processing file content';
       this.logger.error(message, err);
       throw new BadRequestException(message);
